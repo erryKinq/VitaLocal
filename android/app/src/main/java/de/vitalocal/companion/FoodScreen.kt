@@ -494,7 +494,7 @@ private fun FoodRow(f: Food, online: Boolean, checked: Boolean, last: FoodUsage?
     val lastQty = if (last?.lastAmount != null) last.lastQuantity else f.lastQuantity
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text((if (f.favorite) "★ " else "") + f.name + (f.brand?.let { " · ${it}" } ?: "") + if (online) tr("  (OFF)") else "",
+            Text((if (f.favorite) "★ " else "") + f.name + (f.brand?.let { " · ${it}" } ?: "") + (f.packageSize?.let { " · ${it}" } ?: "") + if (online) tr("  (OFF)") else "",
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 macroLine(f.nutrients) + " / ${num(f.baseAmount, 0)} ${f.unitLabel}" +

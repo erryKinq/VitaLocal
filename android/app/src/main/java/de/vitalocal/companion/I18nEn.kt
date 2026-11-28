@@ -419,6 +419,10 @@ internal val EN: Map<String, String> = mapOf(
     "Alte Exporte aufräumen" to "Clean up old exports",
     "Löscht Gadgetbridge-Exporte von vor heute, sobald der Server sie (oder einen neueren) importiert hat. Der neueste Export und Gadgetbridge.zip bleiben immer." to "Deletes Gadgetbridge exports from before today once the server imported them (or a newer one). The newest export and Gadgetbridge.zip always stay.",
     "Bei Fehlern benachrichtigen" to "Notify on errors",
+    "Melden, wenn die Uhr 12 h keine Daten liefert" to "Notify when the watch delivers no data for 12 h",
+    "Keine Uhr-Daten seit {0} h" to "No watch data for {0} h",
+    "Ist Bluetooth an und die Uhr mit Gadgetbridge verbunden? Danach synchronisiert sie von selbst." to "Is Bluetooth on and the watch connected to Gadgetbridge? It then syncs by itself.",
+    "Meldet, wenn die Uhr länger keine Daten geliefert hat" to "Reports when the watch has not delivered data for a while",
     "Datei nicht lesbar: {0}" to "File not readable: {0}",
     "Erhalten: {0}" to "Received: {0}",
     "Keine Datei erhalten" to "No file received",
@@ -697,4 +701,7 @@ internal val EN: Map<String, String> = mapOf(
     "frisch" to "fresh",
     "heute perfekt" to "perfect today",
     "heute {0}" to "today {0}",
+    "Bedienung hängt: Berührungen kommen nicht in der Oberfläche an (Tab {0}, Fokus in Feld: {1})" to
+        "UI stuck: touches do not reach the interface (tab {0}, field focused: {1})",
+    "Hauptthread blockiert seit {0} s: {1}" to "Main thread blocked for {0} s: {1}",
 )

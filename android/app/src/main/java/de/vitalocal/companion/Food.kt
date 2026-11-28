@@ -68,6 +68,8 @@ data class Food(
     val lastQuantity: Double? = null,
     /** A dish's ingredients; null when not known here (the server keeps them). */
     val components: List<Component>? = null,
+    /** An Open Food Facts hit's package size as written there ("450 g"); only in online results. */
+    val packageSize: String? = null,
 ) {
     /** Same rule as the server: nutrients × amount / base amount × quantity. */
     fun nutrientsFor(amount: Double, quantity: Double): Map<String, Double> = scaled(nutrients, amount / baseAmount * quantity)
@@ -121,6 +123,7 @@ data class Food(
                 components = o.optJSONArray("components")?.objects()?.map {
                     Component(it.getString("food_id"), it.optString("name"), it.getDouble("amount"), it.optStringOrNull("unit"))
                 }?.takeIf { it.isNotEmpty() },
+                packageSize = o.optStringOrNull("package"),
             )
         }
     }

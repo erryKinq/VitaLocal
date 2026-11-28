@@ -55,6 +55,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("notify_errors", true)
         set(v) = prefs.edit { putBoolean("notify_errors", v) }
 
+    /** Warn once when Gadgetbridge has not delivered watch data for 12 hours. */
+    var notifyWatchStale: Boolean
+        get() = prefs.getBoolean("notify_watch_stale", true)
+        set(v) = prefs.edit { putBoolean("notify_watch_stale", v) }
+
     var waterGoal: Int
         get() = prefs.getInt("water_goal", 2000)
         set(v) = prefs.edit { putInt("water_goal", v) }

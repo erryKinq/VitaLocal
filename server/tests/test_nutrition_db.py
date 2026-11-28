@@ -267,14 +267,30 @@ def off_mock(monkeypatch):
             return httpx.Response(200, json={"status": 1, "product": PRODUCT})
         if request.url.path.startswith("/api/v2/product/5"):
             raise httpx.ConnectTimeout("down")
-        if request.url.path == "/cgi/search.pl" and request.url.params.get("search_terms") == "busy":
+        if request.url.host == "search.openfoodfacts.org":
+            assert request.url.path == "/search" and request.url.params["langs"] == "de,en"
+            q = request.url.params["q"]
+            if q.startswith("down"):
+                return httpx.Response(503, text="<!DOCTYPE html><title>Page temporarily unavailable</title>")
+            if q == 'rare countries:"en:germany"':
+                return httpx.Response(200, json={"hits": []})
+            if q == "rare":
+                negative = [{"id": "energy", "value": 2252, "unit": "kJ"}, {"id": "sugars", "value": 56.3}]
+                positive = [{"id": "fiber", "value": 0}, {"id": "fruits_vegetables_legumes", "value": 0}]
+                nutriscore = {"components": {"negative": negative, "positive": positive}}
+                rare = {"code": "400000000003", "product_name": "Rarität", "nutriscore_data": nutriscore}
+                return httpx.Response(200, json={"hits": [rare]})
+            assert q in ('skyr countries:"en:germany"', 'x y countries:"en:germany"',
+                         'Müller Joghurt and countries:"en:germany"'), q  # fmt: skip
+            nutriments = {"energy-kcal_100g": 43, "alcohol_100g": 5, "alcohol_unit": "% vol"}
+            beer = {"code": "400000000002", "product_name": "Bier", "product_quantity_unit": "ml",
+                    "quantity": "0,5 l", "brands": ["xx:Brauerei"], "nutriments": nutriments}  # fmt: skip
+            return httpx.Response(200, json={"hits": [PRODUCT, beer, {"code": "1"}]})
+        if request.url.path == "/cgi/search.pl" and request.url.params.get("search_terms") == "down busy":
             return httpx.Response(200, text="<!DOCTYPE html><title>Page temporarily unavailable</title>")
         if request.url.path == "/cgi/search.pl":
             assert request.url.params["tag_0"] == "germany"
-            nutriments = {"energy-kcal_100g": 43, "alcohol_100g": 5, "alcohol_unit": "% vol"}
-            beer = {"code": "400000000002", "product_name": "Bier", "product_quantity_unit": "ml",
-                    "nutriments": nutriments}  # fmt: skip
-            return httpx.Response(200, json={"products": [PRODUCT, beer, {"code": "1"}]})
+            return httpx.Response(200, json={"products": [PRODUCT]})
         return httpx.Response(404, json={"status": 0})
 
     monkeypatch.setattr(off, "_TRANSPORT", httpx.MockTransport(handler))
@@ -313,8 +329,20 @@ def test_off_search_and_take_over(client, off_mock):
     assert [h["name"] for h in hits] == ["Skyr", "Bier"]  # no name: left out
     beer = hits[1]
     assert beer["base_unit"] == "ml" and beer["nutrients"] == {"calories": 43, "alcohol": 3.945}
+    assert (beer["brand"], beer["package"], hits[0]["package"]) == ("Brauerei", "0,5 l", None)
     assert hits[0]["food_id"] is None
-    assert client.get("/api/v1/foods/online", headers=AUTH, params={"q": "busy"}).status_code == 503
+    # nothing in Germany: once more worldwide
+    rare = client.get("/api/v1/foods/online", headers=AUTH, params={"q": "rare"}).json()
+    assert [h["name"] for h in rare] == ["Rarität"]
+    # no nutriments in the search index: the Nutri-Score values as a preview
+    assert rare[0]["nutrients"] == {"sugars": 56.3, "fiber": 0, "calories": 538.24, "kilojoules": 2252}
+    # query syntax typed by the user is taken as plain words
+    r = client.get("/api/v1/foods/online", headers=AUTH, params={"q": 'Müller "Joghurt AND'})
+    assert r.status_code == 200, r.text
+    # Search-a-licious down: the old search; both down: 503
+    down = client.get("/api/v1/foods/online", headers=AUTH, params={"q": "down"})
+    assert [h["name"] for h in down.json()] == ["Skyr"]
+    assert client.get("/api/v1/foods/online", headers=AUTH, params={"q": "down busy"}).status_code == 503
     r = client.post("/api/v1/foods/online/4012345678901", headers=AUTH)
     assert r.status_code == 201
     assert client.post("/api/v1/foods/online/4012345678901", headers=AUTH).status_code == 200

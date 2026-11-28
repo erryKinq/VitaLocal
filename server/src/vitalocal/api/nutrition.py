@@ -418,7 +418,8 @@ def search_online(
     conn: Connection = CONN,
 ) -> list[dict]:  # fmt: skip
     """Search Open Food Facts (on demand only). Hits are not stored; `food_id` marks products
-    already in the catalog. Take one over with `POST /foods/online/{code}`."""
+    already in the catalog. A hit may carry only the main nutrients: `POST /foods/online/{code}`
+    takes it over with the full product data."""
     hits = _off(off.search, q, limit)
     codes = [h["barcode"] for h in hits]
     known = dict(
@@ -428,7 +429,12 @@ def search_online(
         ).all()
     )
     return [
-        {**{k: v for k, v in h.items() if k != "source_data"}, "food_id": known.get(h["barcode"])}
+        {
+            **{k: v for k, v in h.items() if k != "source_data"},
+            "food_id": known.get(h["barcode"]),
+            # the package size as OFF writes it ("450 g"), to tell same-named products apart
+            "package": h["source_data"].get("quantity"),
+        }
         for h in hits
     ]
 

@@ -257,6 +257,7 @@ CATEGORY_MUSCLES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
 # exercise's own name (German or English, lower case); a pattern names enough of the movement not to
 # catch an "incline curl" with the incline bench press.
 NAME_MUSCLES: list[tuple[str, tuple[str, ...], tuple[str, ...]]] = [
+    (r"side plank|seitstütz", ("obliques",), ("abs", "delts_front", "glutes")),
     (r"neck (curl|flexion|extension|harness)|nacken(beug|streck|heb)|seitliches nacken", ("neck",), ()),
     (r"face ?pull", ("delts_rear",), ("rotator_cuff", "upper_back")),
     (r"(external|internal) rotation|(außen|innen)rotation", ("rotator_cuff",), ("delts_rear",)),
@@ -271,7 +272,8 @@ NAME_MUSCLES: list[tuple[str, tuple[str, ...], tuple[str, ...]]] = [
     (r"front raise|frontheben|plate raises", ("delts_front",), ("delts_side",)),
     (r"lateral raise|seitheben|v raise|diagonal raise|combo shoulder raise", ("delts_side",), ("traps",)),
     (r"arnold", ("delts_front", "delts_side"), ("triceps",)),
-    (r"serratus|push up plus|scapular push", ("serratus",), ()),
+    (r"scapula(r)?[- ]?(push|liegestütz)", ("serratus",), ("abs",)),
+    (r"serratus|push up plus", ("serratus",), ()),
     (r"scapular retraction", ("upper_back",), ()),
     (r"shrug", ("traps",), ()),
     (

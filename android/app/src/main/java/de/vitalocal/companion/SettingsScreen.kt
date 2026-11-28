@@ -85,7 +85,7 @@ fun SettingsScreen(section: String, onClose: () -> Unit) {
             LiveSection()
         }
         if (source == "health_connect") HealthConnectSection()
-        SyncSection()
+        SyncSection(source)
         SectionLabel(tr("Erfassung & Erinnerungen"))
         EntrySection()
         RemindersSection()
@@ -538,12 +538,13 @@ private fun RemindersSection() {
 }
 
 @Composable
-private fun SyncSection() {
+private fun SyncSection(source: String) {
     val ctx = LocalContext.current
     val settings = remember { Settings(ctx) }
     var interval by remember { mutableStateOf(settings.intervalHours) }
     var cleanup by remember { mutableStateOf(settings.cleanupEnabled) }
     var notify by remember { mutableStateOf(settings.notifyErrors) }
+    var watchStale by remember { mutableStateOf(settings.notifyWatchStale) }
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     Section("Synchronisierung") {
@@ -575,6 +576,17 @@ private fun SyncSection() {
                 settings.notifyErrors = it
                 if (it && Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
             })
+        }
+        if (source == "gadgetbridge") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Melden, wenn die Uhr 12 h keine Daten liefert"), modifier = Modifier.weight(1f))
+                Switch(checked = watchStale, onCheckedChange = {
+                    watchStale = it
+                    settings.notifyWatchStale = it
+                    if (it && Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    if (!it) WatchStale.clear(ctx)
+                })
+            }
         }
     }
 }

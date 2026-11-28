@@ -374,6 +374,7 @@ object DayRepo {
                 }
             }
             changed(context)
+            if (day == today) runCatching { WatchStale.check(context) }
         } catch (e: Exception) {
             _state.value = _state.value.copy(error = if (e is IOException && e !is ApiException) tr("Server nicht erreichbar") else e.describe())
         } finally {

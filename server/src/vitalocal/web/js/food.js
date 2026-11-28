@@ -274,7 +274,7 @@ export function addPanel({ day, mealIndex, meals, onDone, onClose }) {
       try { choose(await api(`/api/v1/foods/online/${food.barcode}`, { method: "POST" })); status.textContent = ""; } catch (e) { status.textContent = errorText(e); }
     } },
   h("span", {}, food.favorite ? icon("star", { size: 14, cls: "fav" }) : "", h("b", {}, food.name), food.brand ? h("span", { class: "muted" }, ` · ${food.brand}`) : null,
-    online ? h("span", { class: "badge" }, "OFF") : null, h("span", { class: "hit-check" }, icon("check", { size: 14 }))),
+    food.package ? h("span", { class: "muted" }, ` · ${food.package}`) : null, online ? h("span", { class: "badge" }, "OFF") : null, h("span", { class: "hit-check" }, icon("check", { size: 14 }))),
   h("span", { class: "muted small" },
     `${macroLine(food.nutrients || {})} / ${f.num(food.base_amount)} ${unitText(food.base_unit)}`,
     food.usage?.last_amount != null ? ` · ${t("last {amount}", { amount: `${f.num(food.usage.last_amount * (food.usage.last_quantity || 1))} ${unitText(food.base_unit)}` })}` : ""));

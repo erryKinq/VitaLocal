@@ -125,7 +125,80 @@ def product(code: str) -> dict | None:
 
 
 def search(q: str, limit: int = 20) -> list[dict]:
+    """Text search through Search-a-licious (OFF's search service). The old `/cgi/search.pl` mostly
+    answers 503 since late 2026 and is only the fallback when the new service fails. With a country
+    set, products sold there come first; without a hit there, the search runs once more worldwide."""
     _search_window.take()
+    terms = _lucene_terms(q)
+    if not terms:
+        return []
+    size = max(1, min(limit, 50))
+    country = get_settings().off_country
+    try:
+        hits = _search_a_licious(f'{terms} countries:"en:{country}"' if country else terms, size)
+        if not hits and country:
+            hits = _search_a_licious(terms, size)
+    except OffUnavailable:
+        hits = _search_legacy(q, size, country)
+    out = []
+    for p in hits:
+        if isinstance(p, dict) and p.get("code"):
+            food = to_food(p, str(p["code"]))
+            if food["name"]:
+                out.append(food)
+    # the obvious first: every word in the name, then with energy; else OFF's order (stable sort)
+    words = [w.casefold() for w in terms.split()]
+
+    def rank(f: dict) -> tuple[bool, bool]:
+        name = f"{f['name']} {f['brand'] or ''}".casefold()
+        return (not all(w in name for w in words), "calories" not in f["nutrients"])
+
+    return sorted(out, key=rank)
+
+
+# characters with a meaning in Lucene's query syntax, and its operators
+_LUCENE_SPECIAL = re.compile(r'[+\-&|!(){}\[\]^"~*?:\\/<>=]')
+_LUCENE_OPERATORS = {"AND", "OR", "NOT", "TO"}
+
+
+def _lucene_terms(q: str) -> str:
+    """The user's words as plain search terms: no syntax a typed character could trigger."""
+    words = _LUCENE_SPECIAL.sub(" ", q).split()
+    return " ".join(w.lower() if w in _LUCENE_OPERATORS else w for w in words)
+
+
+# Nutri-Score components (per 100 g/ml) as OFF nutriment fields, for hits the index has no
+# `nutriments` for (many, e.g. Nutella): enough for the hit list; taking over reads the full product
+_NUTRISCORE_FIELDS = {"energy": "energy-kj", "sugars": "sugars", "saturated_fat": "saturated-fat",
+                      "salt": "salt", "fiber": "fiber", "proteins": "proteins"}  # fmt: skip
+
+
+def _search_a_licious(query: str, size: int) -> list:
+    r = _get(
+        get_settings().off_search_url.rstrip("/") + "/search",
+        {"q": query, "langs": "de,en", "page_size": size, "fields": _FIELDS + ",nutriscore_data"},
+    )
+    if r.status_code >= 400:
+        raise OffUnavailable(f"Open Food Facts search answered HTTP {r.status_code}")
+    hits = _json(r).get("hits") or []
+    for p in hits:
+        if isinstance(p, dict) and not p.get("nutriments"):
+            p["nutriments"] = _nutriscore_nutriments(p.get("nutriscore_data"))
+    return hits
+
+
+def _nutriscore_nutriments(data) -> dict:
+    out = {}
+    components = (data or {}).get("components") if isinstance(data, dict) else None
+    for side in ("negative", "positive"):
+        for c in (components or {}).get(side) or []:
+            field = _NUTRISCORE_FIELDS.get(c.get("id")) if isinstance(c, dict) else None
+            if field and _num(c.get("value")) is not None:
+                out[field + "_100g"] = c["value"]
+    return out
+
+
+def _search_legacy(q: str, size: int, country: str | None) -> list:
     r = _get(
         "/cgi/search.pl",
         {
@@ -133,25 +206,15 @@ def search(q: str, limit: int = 20) -> list[dict]:
             "search_simple": 1,
             "action": "process",
             "json": 1,
-            "page_size": max(1, min(limit, 50)),
+            "page_size": size,
             "fields": _FIELDS,
         }
-        | (
-            # products sold in that country only (OFF's "countries" tag)
-            {"tagtype_0": "countries", "tag_contains_0": "contains", "tag_0": country}
-            if (country := get_settings().off_country)
-            else {}
-        ),
+        # products sold in that country only (OFF's "countries" tag)
+        | ({"tagtype_0": "countries", "tag_contains_0": "contains", "tag_0": country} if country else {}),
     )
     if r.status_code >= 400:
         raise OffUnavailable(f"Open Food Facts answered HTTP {r.status_code}")
-    out = []
-    for p in _json(r).get("products") or []:
-        if isinstance(p, dict) and p.get("code"):
-            food = to_food(p, str(p["code"]))
-            if food["name"]:
-                out.append(food)
-    return out
+    return _json(r).get("products") or []
 
 
 def _num(v) -> float | None:
@@ -199,6 +262,13 @@ def nutrients_of(nutriments: dict, suffix: str = "_100g") -> dict[str, float]:
     return out
 
 
+def _brand(brands) -> str | None:
+    """The first brand: a comma list (product API) or a list of tags like `xx:Ehrmann` (search)."""
+    first = brands[0] if isinstance(brands, list) and brands else brands
+    first = str(first or "").split(",")[0].strip()
+    return re.sub(r"^[a-z]{2}:", "", first).strip() or None
+
+
 def to_food(p: dict, code: str) -> dict:
     """An OFF product as a catalog draft (no id): per 100 g/ml, with the serving as a portion."""
     nutriments = p.get("nutriments") or {}
@@ -216,7 +286,7 @@ def to_food(p: dict, code: str) -> dict:
     if package and package > 0 and package != serving and package <= 5000:
         portions.append({"label": f"Packung ({package:g} {unit})", "amount": package})
     name = (p.get("product_name_de") or p.get("product_name") or p.get("generic_name") or "").strip()
-    brand = (str(p.get("brands") or "").split(",")[0]).strip() or None
+    brand = _brand(p.get("brands"))
     return {
         "name": name[:200],
         "brand": brand,

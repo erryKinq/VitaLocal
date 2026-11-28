@@ -455,11 +455,16 @@ def test_default_muscles_from_the_garmin_exercise_or_the_name():
     assert d("row", "face_pull") == (["delts_rear"], ["rotator_cuff", "upper_back"])
     assert d("shrug", "barbell_upright_row")[0] == ["delts_side"]
     assert d("shoulder_stability", "band_external_rotation")[0] == ["rotator_cuff"]
+    assert d("plank", "side_plank") == (["obliques"], ["abs", "delts_front", "glutes"])  # not the plank's abs
+    assert d("plank", "plank")[0] == ["abs"]
+    assert d("push_up", "push_up_plus") == (["serratus"], [])
     # own names, German or English, without a watch exercise
     assert d(None, None, "Bankdrücken (schräg)")[0] == ["chest_upper"]
     assert d(None, None, "Lean-away Seitheben")[0] == ["delts_side"]
     assert d(None, None, "Nackenbeugen mit Scheibe") == (["neck"], [])
     assert d(None, None, "Nackendrücken")[0] == ["delts_front"]  # a press, not a neck exercise
+    assert d(None, None, "Seitstütz")[0] == ["obliques"]
+    assert d("push_up", None, "Scapula push-ups") == (["serratus"], ["abs"])  # no chest
     assert d(None, None, "Incline Curls") == ([], [])  # "incline" alone is no chest exercise
     assert d("curl", None, "Incline Curls") == (["biceps"], ["forearms"])
 

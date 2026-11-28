@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     off_enabled: bool = True
     off_contact: str | None = None
     off_base_url: str = "https://world.openfoodfacts.org"
+    # text search (Search-a-licious); the product API stays on off_base_url
+    off_search_url: str = "https://search.openfoodfacts.org"
     # online search: only products sold in this country (OFF countries tag; empty = all)
     off_country: str = "germany"
 

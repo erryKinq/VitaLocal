@@ -10,6 +10,7 @@ class App : Application() {
         DayRepo.init(this)
         FoodRepo.init(this)
         Notifier.createChannel(this)
+        WatchStale.createChannel(this)
         Reminders.createChannel(this)
         RestTimer.createChannel(this)
         Reminders.ensureDefaults(this)
